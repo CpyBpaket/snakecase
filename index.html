@@ -1,1291 +1,1568 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Telegram Wallet</title>
-  <style>
-    :root {
-      --bg-color: #0c0d10;
-      --card-bg: #181a20;
-      --card-hover: #22252e;
-      --accent: #6d4aff;
-      --accent-light: #8b5cf6;
-      --text-main: #ffffff;
-      --text-muted: #8e8e93;
-      --green: #22c55e;
-      --red: #ef4444;
-      --border: #23262f;
-      --badge-blue: #2563eb;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-
-    body {
-      background-color: #000;
-      color: var(--text-main);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-    }
-
-    .app-frame {
-      width: 100%;
-      max-width: 414px;
-      height: 100vh;
-      max-height: 850px;
-      background-color: var(--bg-color);
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      overflow: hidden;
-      border-radius: 24px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
-    }
-
-    @media (max-width: 480px) {
-      .app-frame {
-        max-height: 100vh;
-        border-radius: 0;
-      }
-    }
-
-    /* TOP BAR */
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 14px 18px 6px;
-      z-index: 5;
-    }
-
-    .avatar-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #f59e0b, #ec4899);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      cursor: pointer;
-      overflow: hidden;
-    }
-
-    .header-actions {
-      display: flex;
-      gap: 14px;
-      align-items: center;
-    }
-
-    .icon-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-main);
-      font-size: 20px;
-      cursor: pointer;
-    }
-
-    /* CONTENT AREA */
-    .content-area {
-      flex: 1;
-      overflow-y: auto;
-      padding: 8px 16px 90px;
-    }
-
-    .content-area::-webkit-scrollbar {
-      display: none;
-    }
-
-    .tab-page {
-      display: none;
-    }
-
-    .tab-page.active {
-      display: block;
-    }
-
-    /* BALANCE SECTION */
-    .balance-section {
-      text-align: center;
-      margin: 10px 0 20px;
-    }
-
-    .balance-label {
-      font-size: 13px;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
-
-    .balance-value {
-      font-size: 38px;
-      font-weight: 700;
-      letter-spacing: -0.5px;
-    }
-
-    /* ACTION BUTTONS */
-    .action-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-
-    .action-card {
-      background-color: var(--card-bg);
-      border-radius: 16px;
-      padding: 12px 4px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-
-    .action-card:active {
-      background-color: var(--card-hover);
-    }
-
-    .action-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-    }
-
-    .action-title {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-main);
-    }
-
-    /* BANNER */
-    .banner {
-      background: linear-gradient(135deg, #5b21b6, #7c3aed);
-      border-radius: 18px;
-      padding: 14px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 18px;
-      position: relative;
-    }
-
-    .banner-text h4 {
-      font-size: 14px;
-      font-weight: 600;
-      margin-bottom: 2px;
-    }
-
-    .banner-text p {
-      font-size: 12px;
-      opacity: 0.85;
-    }
-
-    .banner-close {
-      position: absolute;
-      top: 8px;
-      right: 10px;
-      background: none;
-      border: none;
-      color: white;
-      opacity: 0.6;
-      font-size: 14px;
-      cursor: pointer;
-    }
-
-    /* LIST SECTIONS */
-    .list-section {
-      background-color: var(--card-bg);
-      border-radius: 20px;
-      overflow: hidden;
-      margin-bottom: 14px;
-    }
-
-    .list-header {
-      padding: 12px 16px 4px;
-      font-size: 11px;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      font-weight: 600;
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .asset-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-      cursor: pointer;
-    }
-
-    .asset-item:last-child {
-      border-bottom: none;
-    }
-
-    .asset-item:active {
-      background-color: var(--card-hover);
-    }
-
-    .asset-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .asset-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
-      font-weight: bold;
-    }
-
-    .asset-name {
-      font-size: 15px;
-      font-weight: 600;
-    }
-
-    .asset-sub {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .asset-right {
-      text-align: right;
-    }
-
-    .asset-val {
-      font-size: 15px;
-      font-weight: 600;
-    }
-
-    .asset-change {
-      font-size: 12px;
-      margin-top: 2px;
-    }
-
-    .green { color: var(--green); }
-    .red { color: var(--red); }
-
-    /* HORIZONTAL SCROLL BADGES (TRADE TAB) */
-    .horizontal-scroll {
-      display: flex;
-      gap: 10px;
-      overflow-x: auto;
-      padding-bottom: 12px;
-      margin-bottom: 12px;
-    }
-
-    .horizontal-scroll::-webkit-scrollbar { display: none; }
-
-    .leverage-card {
-      background: var(--card-bg);
-      border-radius: 16px;
-      padding: 10px;
-      min-width: 72px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
-    }
-
-    .lev-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-      font-weight: bold;
-      position: relative;
-    }
-
-    .lev-badge {
-      position: absolute;
-      top: -4px;
-      right: -6px;
-      background: var(--badge-blue);
-      font-size: 9px;
-      padding: 1px 4px;
-      border-radius: 8px;
-    }
-
-    .lev-title { font-size: 11px; font-weight: 600; }
-    .lev-change { font-size: 10px; }
-
-    /* EARN TAB CARDS */
-    .tab-switcher {
-      display: flex;
-      background: var(--card-bg);
-      border-radius: 12px;
-      padding: 3px;
-      margin: 14px 0;
-    }
-
-    .tab-btn {
-      flex: 1;
-      padding: 8px;
-      text-align: center;
-      font-size: 13px;
-      border-radius: 10px;
-      color: var(--text-muted);
-      cursor: pointer;
-    }
-
-    .tab-btn.active {
-      background: #272a34;
-      color: white;
-      font-weight: 600;
-    }
-
-    .earn-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-
-    .earn-card {
-      background: var(--card-bg);
-      border-radius: 16px;
-      padding: 14px;
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 8px;
-    }
-
-    .bonus-ribbon {
-      position: absolute;
-      top: 0;
-      right: 0;
-      background: #0284c7;
-      color: white;
-      font-size: 9px;
-      padding: 2px 8px;
-      border-bottom-left-radius: 8px;
-      font-weight: bold;
-    }
-
-    .earn-card-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
-      font-weight: bold;
-    }
-
-    /* BOTTOM NAV BAR */
-    .bottom-nav {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      background-color: #111216;
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      padding: 8px 0 22px;
-      z-index: 10;
-    }
-
-    .nav-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      color: var(--text-muted);
-      font-size: 11px;
-      cursor: pointer;
-      width: 25%;
-    }
-
-    .nav-item.active {
-      color: var(--accent-light);
-    }
-
-    .nav-icon {
-      font-size: 20px;
-    }
-
-    /* MODALS */
-    .modal-overlay {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background-color: var(--bg-color);
-      z-index: 20;
-      display: none;
-      flex-direction: column;
-      padding: 20px 16px;
-      overflow-y: auto;
-    }
-
-    .modal-overlay.active {
-      display: flex;
-    }
-
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 20px;
-    }
-
-    .modal-title {
-      font-size: 18px;
-      font-weight: 700;
-    }
-
-    .close-btn {
-      background: var(--card-bg);
-      border: none;
-      color: var(--text-main);
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      font-size: 16px;
-      cursor: pointer;
-    }
-
-    .admin-form {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .form-group label {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .form-control {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      padding: 14px;
-      border-radius: 12px;
-      color: white;
-      font-size: 15px;
-      outline: none;
-    }
-
-    .btn-submit {
-      background: var(--accent);
-      color: white;
-      border: none;
-      padding: 14px;
-      border-radius: 12px;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-      margin-top: 6px;
-    }
-
-    .swap-box {
-      background: var(--card-bg);
-      border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 10px;
-    }
-
-    .swap-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .swap-input {
-      background: none;
-      border: none;
-      color: white;
-      font-size: 28px;
-      font-weight: bold;
-      width: 50%;
-      outline: none;
-    }
-
-    .promo-feature {
-      display: flex;
-      align-items: flex-start;
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-
-    .promo-icon {
-      color: var(--accent-light);
-      font-size: 22px;
-      margin-top: 2px;
-    }
-
-    .sub-tag {
-      font-size: 11px;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      font-weight: bold;
-      margin: 12px 0 6px 4px;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Кошелек</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* ----- ОБЩИЕ СТИЛИ (без изменений) ----- */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body {
+            width: 100%; height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
+            background: #1a2332; color: #fff;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .mobile-screen {
+            width: 382px; height: 812px;
+            background: #1a2332;
+            display: flex; flex-direction: column;
+            overflow: hidden; position: relative;
+            border-radius: 28px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+        }
+        .scroll-content {
+            flex: 1; overflow-y: auto;
+            display: flex; flex-direction: column;
+            padding: 0 12px 8px;
+            scroll-behavior: smooth;
+        }
+        .scroll-content::-webkit-scrollbar { width: 3px; }
+        .scroll-content::-webkit-scrollbar-track { background: transparent; }
+        .scroll-content::-webkit-scrollbar-thumb { background: rgba(77,184,232,0.3); border-radius: 10px; }
+
+        /* TOP BAR */
+        .top-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 16px 10px;
+            flex-shrink: 0; background: #1a2332;
+        }
+        .top-bar-left { display: flex; align-items: center; gap: 12px; }
+        .logo { font-size: 20px; font-weight: 700; color: #4db8e8; letter-spacing: -0.5px; }
+        .logo i { margin-right: 6px; }
+        .top-bar-btn {
+            width: 36px; height: 36px; border-radius: 50%; border: none;
+            background: rgba(255,255,255,0.08); color: #8a9aaa;
+            cursor: pointer; font-size: 16px;
+            display: flex; align-items: center; justify-content: center;
+            transition: 0.2s;
+        }
+        .top-bar-btn:hover { background: rgba(255,255,255,0.15); }
+
+        /* ----- ЭКРАН КОШЕЛЬКА (оригинал) ----- */
+        .setup-banner {
+            display: flex; align-items: center; gap: 12px;
+            padding: 14px 16px; background: rgba(255,255,255,0.06);
+            margin: 4px 0 0 0; border-radius: 12px; cursor: pointer; flex-shrink: 0;
+        }
+        .progress-circle {
+            width: 44px; height: 44px; border-radius: 50%;
+            background: conic-gradient(#4db8e8 0% 80%, rgba(77,184,232,0.2) 80%);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; position: relative;
+        }
+        .progress-circle::after {
+            content: ''; position: absolute; width: 36px; height: 36px;
+            border-radius: 50%; background: #1e2a3d;
+        }
+        .progress-text {
+            position: absolute; font-size: 11px; font-weight: 600;
+            color: #4db8e8; z-index: 1;
+        }
+        .setup-text h3 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+        .setup-text p { font-size: 12px; color: #8a9aaa; }
+        .setup-arrow { color: #8a9aaa; font-size: 14px; margin-left: auto; }
+
+        .balance-section {
+            padding: 20px 0 12px; text-align: center; flex-shrink: 0;
+        }
+        .balance-amount {
+            font-size: 42px; font-weight: 600; letter-spacing: -1px;
+            display: flex; align-items: center; justify-content: center; gap: 12px;
+        }
+        .balance-currency { color: #8a9aaa; font-size: 26px; }
+        .eye-icon { color: #8a9aaa; font-size: 16px; cursor: pointer; transition: 0.2s; }
+        .eye-icon:hover { color: #4db8e8; }
+        .balance-label { font-size: 13px; color: #8a9aaa; }
+        .balance-label a { color: #4db8e8; text-decoration: none; }
+
+        .action-buttons {
+            display: flex; gap: 24px; padding: 0 10px; margin-bottom: 16px;
+            justify-content: center; flex-shrink: 0;
+        }
+        .action-btn {
+            display: flex; flex-direction: column; align-items: center; gap: 6px;
+            background: none; border: none; color: #4db8e8; cursor: pointer;
+            font-size: 12px; transition: 0.2s;
+        }
+        .action-btn:hover { transform: translateY(-2px); }
+        .action-icon {
+            width: 48px; height: 48px; border-radius: 50%;
+            background: #4db8e8;
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-size: 18px;
+            box-shadow: 0 4px 12px rgba(77,184,232,0.3);
+        }
+
+        /* AD CAROUSEL (оригинал) */
+        .ad-carousel {
+            position: relative; margin: 0 0 10px 0; height: 66px; overflow: hidden; flex-shrink: 0;
+        }
+        .ad-slide {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+            border-radius: 10px; cursor: pointer;
+            opacity: 0; transform: translateX(24px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            pointer-events: none;
+        }
+        .ad-slide.active { opacity: 1; transform: translateX(0); pointer-events: auto; }
+        .ad-slide.green { background: linear-gradient(135deg,#1d4d3a 0%,#163b2d 100%); border-left: 3px solid #4caf50; }
+        .ad-slide.blue { background: linear-gradient(135deg,#1e3a52 0%,#17293b 100%); border-left: 3px solid #4db8e8; }
+        .ad-icon-wrap {
+            width: 38px; height: 38px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;
+        }
+        .ad-icon-wrap.g { background: rgba(76,175,80,0.15); }
+        .ad-icon-wrap.b { background: #4db8e8; }
+        .ad-text { flex: 1; min-width: 0; }
+        .ad-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+        .ad-title.g-text { color: #6fcf73; }
+        .ad-title.b-text { color: #4db8e8; }
+        .ad-desc { font-size: 11px; color: #8a9aaa; line-height: 1.3; }
+        .ad-arrow { font-size: 14px; flex-shrink: 0; }
+        .ad-arrow.g-text { color: #6fcf73; }
+        .ad-arrow.b-text { color: #4db8e8; }
+
+        .carousel-dots {
+            display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; flex-shrink: 0;
+        }
+        .dot {
+            width: 6px; height: 6px; border-radius: 50%;
+            background: rgba(77,184,232,0.3); cursor: pointer; transition: all 0.3s;
+        }
+        .dot.active { background: #4db8e8; width: 20px; border-radius: 3px; }
+
+        .section-links {
+            display: flex; justify-content: space-between; padding: 0 4px; margin-bottom: 10px; flex-shrink: 0;
+        }
+        .link-btn {
+            background: none; border: none; color: #4db8e8; font-size: 13px;
+            cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 4px;
+            transition: 0.2s;
+        }
+        .link-btn:hover { color: #7dd3fc; }
+
+        .assets-section { flex-shrink: 0; margin-bottom: 8px; }
+        .crypto-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 4px; border-radius: 8px; transition: 0.2s; cursor: default;
+        }
+        .crypto-item:hover { background: rgba(255,255,255,0.04); }
+        .crypto-left { display: flex; align-items: center; gap: 12px; }
+        .crypto-icon {
+            width: 40px; height: 40px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; flex-shrink: 0;
+        }
+        .crypto-icon.btc { background: linear-gradient(135deg,#f7931a,#f9b85a); }
+        .crypto-icon.eth { background: linear-gradient(135deg,#627eea,#8a9ef5); }
+        .crypto-icon.usdt { background: linear-gradient(135deg,#26a17b,#54d4a0); }
+        .crypto-icon.sol { background: linear-gradient(135deg,#9945ff,#7928ca); }
+        .crypto-icon.gram { background: linear-gradient(135deg,#4db8e8,#2a8bc7); }
+        .crypto-icon.xaut { background: linear-gradient(135deg,#f9a825,#f57f17); }
+        .crypto-icon.doge { background: linear-gradient(135deg,#c2a633,#b38f2a); }
+        .crypto-icon.bnb { background: linear-gradient(135deg,#f0b90b,#d49b0a); }
+        .crypto-name { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+        .crypto-price { font-size: 12px; color: #8a9aaa; }
+        .crypto-price .up { color: #4caf50; }
+        .crypto-price .down { color: #f44336; }
+        .crypto-right { text-align: right; }
+        .crypto-amount { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+        .crypto-usd { font-size: 11px; color: #8a9aaa; }
+
+        /* ----- ЭКРАН БИРЖИ (без изменений) ----- */
+        #exchange-screen { display: none; flex-direction: column; gap: 10px; padding-top: 4px; }
+        #exchange-screen.active { display: flex; }
+        .pair-header { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; }
+        .pair-name { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+        .pair-name small { font-size: 14px; font-weight: 400; color: #8a9aaa; }
+        .pair-change { text-align: right; }
+        .pair-change .price { font-size: 20px; font-weight: 600; }
+        .pair-change .change { font-size: 13px; color: #f44336; }
+        .pair-change .change.positive { color: #4caf50; }
+        .pair-volume { font-size: 13px; color: #8a9aaa; text-align: right; }
+        .trade-tabs { display: flex; border-radius: 12px; background: #1e2a3d; padding: 4px; }
+        .trade-tab {
+            flex: 1; padding: 10px; text-align: center; border: none;
+            background: transparent; color: #8a9aaa; font-weight: 600; font-size: 15px;
+            border-radius: 10px; cursor: pointer; transition: 0.2s;
+        }
+        .trade-tab.active.buy { background: #4caf50; color: #1a2332; }
+        .trade-tab.active.sell { background: #f44336; color: #1a2332; }
+        .trade-tab:not(.active):hover { background: rgba(255,255,255,0.05); }
+        .order-form { background: #1e2a3d; border-radius: 16px; padding: 14px; }
+        .order-form .label-row { display: flex; justify-content: space-between; font-size: 13px; color: #8a9aaa; margin-bottom: 4px; }
+        .order-form .label-row .balance-hint { color: #4db8e8; cursor: pointer; }
+        .order-form input[type="number"] {
+            width: 100%; padding: 10px 12px; border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.08); background: #0f1a2b; color: #fff;
+            font-size: 16px; outline: none; transition: 0.2s; margin-bottom: 6px;
+        }
+        .order-form input[type="number"]:focus { border-color: #4db8e8; }
+        .percent-buttons { display: flex; gap: 6px; margin-bottom: 10px; }
+        .percent-btn {
+            flex: 1; padding: 6px; border: none;
+            background: rgba(255,255,255,0.06); color: #8a9aaa;
+            border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; transition: 0.2s;
+        }
+        .percent-btn:hover { background: rgba(77,184,232,0.2); color: #4db8e8; }
+        .trade-action-btn {
+            width: 100%; padding: 14px; border: none; border-radius: 12px;
+            font-size: 18px; font-weight: 700; cursor: pointer; transition: 0.2s;
+        }
+        .trade-action-btn.buy { background: #4caf50; color: #1a2332; }
+        .trade-action-btn.buy:hover { background: #66bb6a; }
+        .trade-action-btn.sell { background: #f44336; color: #1a2332; }
+        .trade-action-btn.sell:hover { background: #ef5350; }
+        .order-book { background: #1e2a3d; border-radius: 16px; padding: 10px 14px; }
+        .order-book .book-header { display: flex; justify-content: space-between; font-size: 13px; color: #8a9aaa; padding-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .order-book .book-row { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.03); }
+        .order-book .book-row .price.green { color: #4caf50; }
+        .order-book .book-row .price.red { color: #f44336; }
+        .order-book .book-row .amount { color: #8a9aaa; }
+        .sub-tabs { display: flex; gap: 12px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.06); margin-bottom: 6px; }
+        .sub-tab {
+            background: none; border: none; color: #8a9aaa; font-size: 14px;
+            padding: 6px 0; cursor: pointer; font-weight: 500; transition: 0.2s; position: relative;
+        }
+        .sub-tab.active { color: #4db8e8; }
+        .sub-tab.active::after { content: ''; position: absolute; bottom: -1px; left: 0; width: 100%; height: 2px; background: #4db8e8; border-radius: 2px; }
+        .sub-content {
+            min-height: 100px; display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+            color: #8a9aaa; font-size: 14px; padding: 8px 0;
+        }
+        .sub-content .empty { text-align: center; padding: 20px 0; color: #8a9aaa; }
+        .history-item {
+            display: flex; justify-content: space-between; padding: 6px 4px;
+            border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px;
+        }
+        .history-item .left { display: flex; flex-direction: column; }
+        .history-item .left .type { font-weight: 500; }
+        .history-item .left .date { font-size: 11px; color: #8a9aaa; }
+        .history-item .right { text-align: right; }
+        .history-item .right .amount { font-weight: 500; }
+        .history-item .right .status { font-size: 11px; color: #4caf50; }
+        .history-item .right .status.pending { color: #f9a825; }
+
+        /* ----- ЭКРАН ОБМЕНА (SWAP) (без изменений) ----- */
+        #swap-screen { display: none; flex-direction: column; gap: 16px; padding-top: 8px; }
+        #swap-screen.active { display: flex; }
+        .swap-box { background: #1e2a3d; border-radius: 16px; padding: 16px; }
+        .swap-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+        .swap-row:last-child { margin-bottom: 0; }
+        .swap-label { display: flex; justify-content: space-between; font-size: 13px; color: #8a9aaa; }
+        .swap-label .balance-info { color: #4db8e8; cursor: pointer; }
+        .swap-input-wrap {
+            display: flex; align-items: center; background: #0f1a2b;
+            border-radius: 12px; padding: 8px 12px;
+            border: 1px solid rgba(255,255,255,0.06); transition: 0.2s; cursor: pointer;
+        }
+        .swap-input-wrap:focus-within { border-color: #4db8e8; }
+        .swap-coin-select {
+            display: flex; align-items: center; gap: 8px;
+            padding-right: 12px; border-right: 1px solid rgba(255,255,255,0.08);
+            cursor: pointer; flex-shrink: 0;
+        }
+        .swap-coin-select .coin-icon {
+            width: 28px; height: 28px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; background: #2a3a55; color: #fff;
+        }
+        .swap-coin-select .coin-symbol { font-weight: 600; font-size: 15px; }
+        .swap-coin-select .arrow-down { color: #8a9aaa; font-size: 12px; margin-left: 4px; }
+        .swap-input-field {
+            flex: 1; background: transparent; border: none; color: #fff;
+            font-size: 20px; font-weight: 500; padding: 6px 12px; outline: none;
+            text-align: right; min-width: 0;
+        }
+        .swap-input-field::placeholder { color: #4a5a6a; font-weight: 400; }
+        .swap-input-field::-webkit-outer-spin-button,
+        .swap-input-field::-webkit-inner-spin-button { -webkit-appearance: none; }
+        .swap-max-btn {
+            background: rgba(77,184,232,0.15); border: none; color: #4db8e8;
+            padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;
+            cursor: pointer; transition: 0.2s; flex-shrink: 0;
+        }
+        .swap-max-btn:hover { background: rgba(77,184,232,0.3); }
+        .swap-arrow-icon { text-align: center; color: #4db8e8; font-size: 18px; margin: 2px 0; }
+        .swap-continue-btn {
+            width: 100%; padding: 16px; border: none; border-radius: 14px;
+            background: linear-gradient(135deg,#4db8e8,#2a8bc7); color: #fff;
+            font-size: 18px; font-weight: 700; cursor: pointer; transition: 0.2s; margin-top: 4px;
+        }
+        .swap-continue-btn:hover { transform: scale(1.02); box-shadow: 0 4px 20px rgba(77,184,232,0.4); }
+        .swap-continue-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        /* ----- МОДАЛКИ (общие) ----- */
+        .modal-overlay {
+            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(6px);
+            justify-content: center; align-items: center; z-index: 200; border-radius: 28px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-box {
+            background: #1e2a3d; width: 92%; max-width: 350px; max-height: 80%;
+            border-radius: 24px; padding: 20px 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.6); animation: fadeUp 0.3s ease; overflow-y: auto;
+        }
+        .modal-box::-webkit-scrollbar { width: 3px; }
+        .modal-box::-webkit-scrollbar-thumb { background: rgba(77,184,232,0.3); border-radius: 10px; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .modal-title { font-size: 20px; font-weight: 600; text-align: center; margin-bottom: 12px; }
+
+        /* Модалка выбора монеты */
+        .modal-search {
+            width: 100%; padding: 10px 14px; border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.08); background: #0f1a2b; color: #fff;
+            font-size: 15px; outline: none; margin-bottom: 12px;
+        }
+        .modal-search:focus { border-color: #4db8e8; }
+        .modal-coin-list { display: flex; flex-direction: column; gap: 2px; }
+        .modal-coin-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 8px; border-radius: 10px; cursor: pointer; transition: 0.2s;
+        }
+        .modal-coin-item:hover { background: rgba(255,255,255,0.06); }
+        .modal-coin-item .left { display: flex; align-items: center; gap: 12px; }
+        .modal-coin-item .coin-icon {
+            width: 36px; height: 36px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+        }
+        .modal-coin-item .coin-info { display: flex; flex-direction: column; }
+        .modal-coin-item .coin-symbol { font-weight: 600; font-size: 15px; }
+        .modal-coin-item .coin-name { font-size: 12px; color: #8a9aaa; }
+        .modal-coin-item .right { text-align: right; }
+        .modal-coin-item .right .balance { font-size: 14px; font-weight: 500; }
+        .modal-coin-item .right .usd { font-size: 12px; color: #8a9aaa; }
+
+        /* ===== НОВАЯ МОДАЛКА ИСТОРИИ ===== */
+        .history-modal .modal-box {
+            max-width: 380px;
+            max-height: 85%;
+        }
+        .history-filters {
+            display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;
+        }
+        .history-filters select {
+            flex: 1; min-width: 80px; padding: 6px 8px;
+            border-radius: 8px; border: 1px solid rgba(255,255,255,0.08);
+            background: #0f1a2b; color: #8a9aaa; font-size: 12px;
+            outline: none; cursor: pointer;
+        }
+        .history-filters select:focus { border-color: #4db8e8; }
+        .history-filters select option { background: #1e2a3d; color: #fff; }
+
+        .history-group {
+            margin-bottom: 16px;
+        }
+        .history-group .group-title {
+            font-size: 16px; font-weight: 600; color: #4db8e8;
+            padding: 6px 0 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+            margin-bottom: 8px;
+        }
+        .history-group .history-entry {
+            display: flex; align-items: center; gap: 12px;
+            padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+        .history-group .history-entry .entry-icon {
+            width: 36px; height: 36px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.06); color: #4db8e8; font-size: 16px; flex-shrink: 0;
+        }
+        .history-group .history-entry .entry-details {
+            flex: 1; display: flex; flex-direction: column;
+        }
+        .history-group .history-entry .entry-details .entry-type {
+            font-size: 14px; font-weight: 500;
+        }
+        .history-group .history-entry .entry-details .entry-date {
+            font-size: 11px; color: #8a9aaa;
+        }
+        .history-group .history-entry .entry-amount {
+            text-align: right; flex-shrink: 0;
+        }
+        .history-group .history-entry .entry-amount .amount-value {
+            font-size: 14px; font-weight: 600;
+        }
+        .history-group .history-entry .entry-amount .amount-value.positive { color: #4caf50; }
+        .history-group .history-entry .entry-amount .amount-value.negative { color: #f44336; }
+        .history-group .history-entry .entry-amount .amount-usd {
+            font-size: 11px; color: #8a9aaa;
+        }
+
+        /* ----- ОБЩИЕ КОМПОНЕНТЫ ----- */
+        .screen { display: none; flex-direction: column; }
+        .screen.active { display: flex; }
+
+        .bottom-nav {
+            display: flex; justify-content: space-around; align-items: center;
+            padding: 8px 0 10px;
+            background: rgba(26,35,50,0.95); backdrop-filter: blur(12px);
+            border-top: 1px solid rgba(255,255,255,0.06); flex-shrink: 0;
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center; gap: 2px;
+            padding: 6px 10px; color: #8a9aaa; background: none; border: none;
+            font-size: 10px; cursor: pointer; transition: 0.2s; position: relative;
+        }
+        .nav-item.active { color: #4db8e8; }
+        .nav-item:hover { color: #b0c4de; }
+        .nav-icon { font-size: 18px; line-height: 1; }
+        .nav-item .badge {
+            position: absolute; top: 2px; right: 2px;
+            width: 6px; height: 6px; background: #f44336; border-radius: 50%;
+        }
+
+        .username-footer {
+            text-align: center; font-size: 11px; color: #4db8e8;
+            padding: 6px 0 4px; background: #1a2332; flex-shrink: 0; letter-spacing: 0.3px;
+        }
+
+        /* Модалка пополнения */
+        .modal-field { margin-bottom: 16px; }
+        .modal-field label { display: block; font-size: 13px; color: #8a9aaa; margin-bottom: 6px; }
+        .modal-field select, .modal-field input {
+            width: 100%; padding: 12px 14px; border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.08); background: #0f1a2b; color: #fff;
+            font-size: 16px; outline: none; transition: 0.2s;
+        }
+        .modal-field select:focus, .modal-field input:focus { border-color: #4db8e8; }
+        .modal-field input[type="number"] { -moz-appearance: textfield; }
+        .modal-field input::-webkit-outer-spin-button,
+        .modal-field input::-webkit-inner-spin-button { -webkit-appearance: none; }
+        .modal-actions {
+            display: flex; gap: 12px; margin-top: 8px;
+        }
+        .modal-actions button {
+            flex: 1; padding: 12px; border: none; border-radius: 12px;
+            font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s;
+        }
+        .btn-confirm { background: linear-gradient(135deg,#4db8e8,#2a8bc7); color: #fff; }
+        .btn-confirm:hover { transform: scale(1.02); }
+        .btn-cancel { background: rgba(255,255,255,0.06); color: #8a9aaa; }
+        .btn-cancel:hover { background: rgba(255,255,255,0.12); }
+    </style>
 </head>
 <body>
-
-<div class="app-frame">
-
-  <!-- TOP BAR -->
-  <div class="top-bar">
-    <div class="avatar-btn" onclick="openModal('modal-admin')" title="Админ-панель">🐱</div>
-    <div class="header-actions">
-      <button class="icon-btn" onclick="openModal('modal-admin')">⚙️</button>
-      <button class="icon-btn">🎁</button>
-    </div>
-  </div>
-
-  <!-- CONTENT AREA -->
-  <div class="content-area">
-
-    <!-- TAB 1: WALLET -->
-    <div id="tab-wallet" class="tab-page active">
-      <div class="balance-section">
-        <div class="balance-label">Баланс</div>
-        <div class="balance-value" id="mainBalanceDisplay">0,00 ₴</div>
-      </div>
-
-      <div class="action-grid">
-        <div class="action-card" onclick="openModal('modal-transfer-promo')">
-          <div class="action-icon">✈️</div>
-          <div class="action-title">Перевести</div>
-        </div>
-        <div class="action-card" onclick="openModal('modal-deposit')">
-          <div class="action-icon">⊕</div>
-          <div class="action-title">Пополнить</div>
-        </div>
-        <div class="action-card" onclick="openModal('modal-withdraw')">
-          <div class="action-icon">↑</div>
-          <div class="action-title">Вывести</div>
-        </div>
-        <div class="action-card" onclick="openModal('modal-swap')">
-          <div class="action-icon">🔄</div>
-          <div class="action-title">Обменять</div>
-        </div>
-      </div>
-
-      <div class="banner" id="solBanner">
-        <button class="banner-close" onclick="document.getElementById('solBanner').style.display='none'">✕</button>
-        <div class="banner-text">
-          <h4>Доход на SOL 15.83% APY</h4>
-          <p>Начать зарабатывать ›</p>
-        </div>
-        <div style="font-size: 28px;">🔮</div>
-      </div>
-
-      <div class="list-section">
-        <div class="asset-item" onclick="openModal('modal-swap')">
-          <div class="asset-left">
-            <div class="asset-icon" style="background:#10b981; color:white;">$</div>
-            <div>
-              <div class="asset-name">Доллары</div>
-              <div class="asset-sub">USDT · 44,75 ₴</div>
+    <div class="mobile-screen">
+        <!-- TOP BAR -->
+        <div class="top-bar">
+            <div class="top-bar-left">
+                <button class="top-bar-btn"><i class="fas fa-bars"></i></button>
+                <span class="logo" id="screenTitle"><i class="fas fa-wallet"></i>Кошелек</span>
             </div>
-          </div>
-          <div class="asset-right">
-            <div class="asset-val" id="usdtValDisplay">0,00 ₴</div>
-          </div>
+            <button class="top-bar-btn"><i class="fas fa-cog"></i></button>
         </div>
 
-        <div class="asset-item">
-          <div class="asset-left">
-            <div class="asset-icon" style="background:#0284c7; color:white;">∞</div>
-            <div>
-              <div class="asset-name">Фьючерсы</div>
-              <div class="asset-sub">Торгуйте с плечом до 50x</div>
+        <!-- SCROLLABLE CONTENT -->
+        <div class="scroll-content">
+            <!-- ====== ЭКРАН КОШЕЛЬКА ====== -->
+            <div id="wallet-screen" class="screen active">
+                <div class="setup-banner">
+                    <div class="progress-circle"><div class="progress-text">4/5</div></div>
+                    <div class="setup-text">
+                        <h3>Настройте аккаунт</h3>
+                        <p>Это займет 2 минуты</p>
+                    </div>
+                    <i class="fas fa-chevron-right setup-arrow"></i>
+                </div>
+
+                <div class="balance-section">
+                    <div class="balance-amount">
+                        <span class="balance-currency">$</span>
+                        <span id="balanceDisplay">0.04955</span>
+                        <i class="fas fa-eye eye-icon" id="eyeIcon"></i>
+                    </div>
+                    <div class="balance-label">Общий баланс в <a href="#">USD</a></div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="action-btn" id="depositBtn">
+                        <div class="action-icon"><i class="fas fa-arrow-down"></i></div>
+                        <span>Пополнить</span>
+                    </button>
+                    <button class="action-btn" onclick="alert('Вывод в разработке')">
+                        <div class="action-icon"><i class="fas fa-arrow-up"></i></div>
+                        <span>Вывести</span>
+                    </button>
+                    <button class="action-btn" id="historyBtn">
+                        <div class="action-icon"><i class="fas fa-history"></i></div>
+                        <span>История</span>
+                    </button>
+                </div>
+
+                <!-- AD CAROUSEL -->
+                <div class="ad-carousel" id="adCarousel">
+                    <div class="ad-slide green active">
+                        <div class="ad-icon-wrap g">🎁</div>
+                        <div class="ad-text">
+                            <div class="ad-title g-text">Летний фестиваль</div>
+                            <div class="ad-desc">Криптовалютные подарки всем активным пользователям!</div>
+                        </div>
+                        <i class="fas fa-chevron-right ad-arrow g-text"></i>
+                    </div>
+                    <div class="ad-slide green">
+                        <div class="ad-icon-wrap g">👋</div>
+                        <div class="ad-text">
+                            <div class="ad-title g-text">Обновите информацию</div>
+                            <div class="ad-desc">Укажите ваши данные, чтобы обезопасить свой аккаунт.</div>
+                        </div>
+                        <i class="fas fa-chevron-right ad-arrow g-text"></i>
+                    </div>
+                    <div class="ad-slide blue">
+                        <div class="ad-icon-wrap b"><i class="fas fa-code-branch" style="color:#fff;font-size:16px;"></i></div>
+                        <div class="ad-text">
+                            <div class="ad-title b-text">P2P Маркет</div>
+                            <div class="ad-desc">Теперь доступен в приложении.</div>
+                        </div>
+                        <i class="fas fa-chevron-right ad-arrow b-text"></i>
+                    </div>
+                </div>
+
+                <div class="carousel-dots" id="dots">
+                    <div class="dot active"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+
+                <div class="section-links">
+                    <button class="link-btn"><span>Мои активы</span><i class="fas fa-chevron-right"></i></button>
+                    <button class="link-btn" id="hideSmallBtn"><span>Скрыть мелкие балансы</span></button>
+                </div>
+
+                <div class="assets-section" id="assetsContainer"></div>
             </div>
-          </div>
-          <div class="asset-right">
-            <div class="asset-val">›</div>
-          </div>
-        </div>
-      </div>
 
-      <div class="list-section">
-        <div class="list-header">
-          <span>Крипто</span>
-          <span style="color:var(--accent-light);" id="cryptoTotalDisplay">ВСЕГО: 0,00 ₴</span>
-        </div>
+            <!-- ====== ЭКРАН БИРЖИ ====== -->
+            <div id="exchange-screen" class="screen">
+                <div class="pair-header">
+                    <div class="pair-name">GRAM <small>/ USDT</small></div>
+                    <div>
+                        <div class="pair-change">
+                            <div class="price" id="currentPrice">1.35</div>
+                            <div class="change" id="priceChange">-0.05 (-3.54%)</div>
+                        </div>
+                        <div class="pair-volume" id="volume24h">Объём 24ч: 15 578.05 USDT</div>
+                    </div>
+                </div>
 
-        <div class="asset-item">
-          <div class="asset-left">
-            <div class="asset-icon" style="background:#0098ea; color:white;">💎</div>
-            <div>
-              <div class="asset-name">Gram <span style="font-size:11px; color:var(--text-muted);">(бывш. Toncoin)</span></div>
-              <div class="asset-sub">GRAM · 58,42 ₴</div>
+                <div class="trade-tabs" id="tradeTabs">
+                    <button class="trade-tab active buy" data-side="buy">Купить</button>
+                    <button class="trade-tab sell" data-side="sell">Продать</button>
+                </div>
+
+                <div class="order-form" id="orderForm">
+                    <div class="label-row">
+                        <span>Цена (USDT)</span>
+                        <span class="balance-hint" id="balanceHint">Доступно 0.009969 USDT</span>
+                    </div>
+                    <input type="number" id="priceInput" value="1.36" step="0.001">
+                    <div class="label-row">
+                        <span>Сумма</span>
+                    </div>
+                    <input type="number" id="amountInput" placeholder="0.00" step="any">
+                    <div class="percent-buttons" id="percentButtons">
+                        <button class="percent-btn" data-pct="0">0%</button>
+                        <button class="percent-btn" data-pct="25">25%</button>
+                        <button class="percent-btn" data-pct="50">50%</button>
+                        <button class="percent-btn" data-pct="75">75%</button>
+                        <button class="percent-btn" data-pct="100">100%</button>
+                    </div>
+                    <button class="trade-action-btn buy" id="tradeActionBtn">Купить GRAM</button>
+                </div>
+
+                <div class="order-book">
+                    <div class="book-header">
+                        <span>Цена (USDT)</span>
+                        <span>Сумма</span>
+                    </div>
+                    <div id="orderBookEntries"></div>
+                </div>
+
+                <div class="sub-tabs" id="subTabs">
+                    <button class="sub-tab active" data-sub="orders">Открытые ордера</button>
+                    <button class="sub-tab" data-sub="history">История ордеров</button>
+                    <button class="sub-tab" data-sub="trades">Сделки</button>
+                </div>
+                <div class="sub-content" id="subContent">
+                    <div class="empty">Открытых ордеров пока нет.</div>
+                </div>
             </div>
-          </div>
-          <div class="asset-right">
-            <div class="asset-val">0,00 ₴</div>
-          </div>
-        </div>
 
-        <div class="asset-item">
-          <div class="asset-left">
-            <div class="asset-icon" style="background:#f97316; color:white;">₿</div>
-            <div>
-              <div class="asset-name">Bitcoin</div>
-              <div class="asset-sub">BTC · 2 870 245,78 ₴</div>
+            <!-- ====== ЭКРАН ОБМЕНА (SWAP) ====== -->
+            <div id="swap-screen" class="screen">
+                <div class="swap-box">
+                    <div class="swap-row">
+                        <div class="swap-label">
+                            <span>Вы отправляете</span>
+                            <span class="balance-info" id="sendBalanceInfo">Баланс: 0.029237901 GRAM</span>
+                        </div>
+                        <div class="swap-input-wrap" id="sendCoinSelector">
+                            <div class="swap-coin-select">
+                                <span class="coin-icon" id="sendCoinIcon"><i class="fas fa-gem"></i></span>
+                                <span class="coin-symbol" id="sendCoinSymbol">GRAM</span>
+                                <i class="fas fa-chevron-down arrow-down"></i>
+                            </div>
+                            <input type="number" class="swap-input-field" id="sendAmount" placeholder="0.00" step="any" min="0">
+                            <button class="swap-max-btn" id="sendMaxBtn">MAX</button>
+                        </div>
+                    </div>
+                    <div class="swap-arrow-icon"><i class="fas fa-arrow-down"></i></div>
+                    <div class="swap-row">
+                        <div class="swap-label">
+                            <span>Вы получаете</span>
+                            <span class="balance-info" id="receiveBalanceInfo">Баланс: 0.009969 USDT</span>
+                        </div>
+                        <div class="swap-input-wrap" id="receiveCoinSelector">
+                            <div class="swap-coin-select">
+                                <span class="coin-icon" id="receiveCoinIcon"><i class="fas fa-dollar-sign"></i></span>
+                                <span class="coin-symbol" id="receiveCoinSymbol">USDT</span>
+                                <i class="fas fa-chevron-down arrow-down"></i>
+                            </div>
+                            <input type="number" class="swap-input-field" id="receiveAmount" placeholder="0.00" step="any" min="0" readonly>
+                        </div>
+                    </div>
+                </div>
+                <button class="swap-continue-btn" id="swapContinueBtn">Продолжить</button>
             </div>
-          </div>
-          <div class="asset-right">
-            <div class="asset-val">0,00 ₴</div>
-          </div>
         </div>
 
-        <div class="asset-item">
-          <div class="asset-left">
-            <div class="asset-icon" style="background:#6366f1; color:white;">Ξ</div>
-            <div>
-              <div class="asset-name">Ethereum</div>
-              <div class="asset-sub">ETH · 84 919,16 ₴</div>
+        <!-- FOOTER USERNAME -->
+        <div class="username-footer">@send</div>
+
+        <!-- BOTTOM NAVIGATION -->
+        <div class="bottom-nav">
+            <button class="nav-item active" data-screen="wallet">
+                <div class="nav-icon"><i class="fas fa-wallet"></i></div>
+                <div>Кошелек</div>
+            </button>
+            <button class="nav-item" data-screen="exchange">
+                <div class="nav-icon"><i class="fas fa-layer-group"></i></div>
+                <div>Биржа</div>
+            </button>
+            <button class="nav-item" data-screen="swap">
+                <div class="nav-icon"><i class="fas fa-sync"></i></div>
+                <div>Обмен</div>
+                <span class="badge"></span>
+            </button>
+            <button class="nav-item" data-screen="p2p">
+                <div class="nav-icon"><i class="fas fa-handshake"></i></div>
+                <div>P2P</div>
+            </button>
+            <button class="nav-item" data-screen="more">
+                <div class="nav-icon"><i class="fas fa-th"></i></div>
+                <div>Ещё</div>
+            </button>
+        </div>
+
+        <!-- ====== МОДАЛКА ВЫБОРА МОНЕТЫ (для обмена) ====== -->
+        <div class="modal-overlay" id="coinSelectModal">
+            <div class="modal-box">
+                <div class="modal-title" id="coinModalTitle">Выберите монету отправки</div>
+                <input class="modal-search" id="coinSearch" placeholder="Поиск монеты">
+                <div class="modal-coin-list" id="coinListContainer"></div>
             </div>
-          </div>
-          <div class="asset-right">
-            <div class="asset-val">0,00 ₴</div>
-          </div>
         </div>
-      </div>
 
-      <div class="list-section">
-        <div class="asset-item">
-          <div class="asset-left">
-            <div class="asset-icon" style="background:#2563eb; color:white;">📊</div>
-            <div>
-              <div class="asset-name">Акции и фонды</div>
+        <!-- ====== МОДАЛКА ПОПОЛНЕНИЯ ====== -->
+        <div class="modal-overlay" id="depositModal">
+            <div class="modal-box">
+                <div class="modal-title">Пополнение</div>
+                <div class="modal-field">
+                    <label>Валюта</label>
+                    <select id="currencySelect">
+                        <option value="BTC">Bitcoin (BTC)</option>
+                        <option value="ETH">Ethereum (ETH)</option>
+                        <option value="USDT">Tether (USDT)</option>
+                        <option value="SOL">Solana (SOL)</option>
+                        <option value="GRAM">GRAM (GRAM)</option>
+                    </select>
+                </div>
+                <div class="modal-field">
+                    <label>Количество</label>
+                    <input type="number" id="depositAmount" placeholder="0.00" step="any" min="0.000001">
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-cancel" id="cancelDeposit">Отмена</button>
+                    <button class="btn-confirm" id="confirmDeposit">Пополнить</button>
+                </div>
             </div>
-          </div>
-          <div class="asset-right">›</div>
         </div>
 
-        <div class="asset-item">
-          <div class="asset-left">
-            <div class="asset-icon" style="background:#d97706; color:white;">👛</div>
-            <div>
-              <div class="asset-name">DeFi Счёт</div>
-              <div class="asset-sub" style="color:var(--accent-light)">Создать новый счёт ›</div>
+        <!-- ====== НОВАЯ МОДАЛКА ИСТОРИИ ====== -->
+        <div class="modal-overlay history-modal" id="historyModal">
+            <div class="modal-box">
+                <div class="modal-title">История</div>
+                <!-- Фильтры -->
+                <div class="history-filters">
+                    <select id="filterType">
+                        <option value="all">Тип операции ▼</option>
+                        <option value="deposit">Пополнение</option>
+                        <option value="withdraw">Вывод</option>
+                        <option value="buy">Покупка</option>
+                        <option value="sell">Продажа</option>
+                        <option value="swap">Обмен</option>
+                    </select>
+                    <select id="filterCoin">
+                        <option value="all">Монета ▼</option>
+                        <option value="BTC">BTC</option>
+                        <option value="ETH">ETH</option>
+                        <option value="USDT">USDT</option>
+                        <option value="SOL">SOL</option>
+                        <option value="GRAM">GRAM</option>
+                        <option value="XAUT">XAUT</option>
+                        <option value="DOGE">DOGE</option>
+                        <option value="BNB">BNB</option>
+                    </select>
+                    <select id="filterPeriod">
+                        <option value="all">Период</option>
+                        <option value="today">Сегодня</option>
+                        <option value="week">Неделя</option>
+                        <option value="month">Месяц</option>
+                    </select>
+                </div>
+                <!-- Список транзакций с группировкой -->
+                <div id="historyListContainer"></div>
+                <div class="modal-actions" style="margin-top:12px;">
+                    <button class="btn-cancel" id="closeHistory">Закрыть</button>
+                </div>
             </div>
-          </div>
-          <div class="asset-right">›</div>
         </div>
-
-        <div class="asset-item" onclick="openModal('modal-admin')">
-          <div class="asset-left">
-            <div class="asset-icon" style="background:#374151; color:white;">≡</div>
-            <div>
-              <div class="asset-name">История транзакций</div>
-            </div>
-          </div>
-          <div class="asset-right">›</div>
-        </div>
-      </div>
     </div>
 
-    <!-- TAB 2: TRADE -->
-    <div id="tab-trade" class="tab-page">
-      <div class="horizontal-scroll">
-        <div class="leverage-card"><div class="lev-icon" style="background:#f97316;">₿<span class="lev-badge">50x</span></div><div class="lev-title">BTC</div><div class="lev-change green">↑ 0.65%</div></div>
-        <div class="leverage-card"><div class="lev-icon" style="background:#6366f1;">Ξ<span class="lev-badge">50x</span></div><div class="lev-title">ETH</div><div class="lev-change green">↑ 0.91%</div></div>
-        <div class="leverage-card"><div class="lev-icon" style="background:#eab308;">🪙<span class="lev-badge">25x</span></div><div class="lev-title">Золото</div><div class="lev-change green">↑ 0.79%</div></div>
-        <div class="leverage-card"><div class="lev-icon" style="background:#14b8a6;">SOL<span class="lev-badge">20x</span></div><div class="lev-title">SPCX</div><div class="lev-change red">↓ 2.59%</div></div>
-      </div>
-
-      <div class="list-section">
-        <div class="list-header">Все активы</div>
-        
-        <div class="asset-item">
-          <div class="asset-left">
-            <div class="asset-icon" style="background:#f97316;">₿</div>
-            <div>
-              <div class="asset-name">Bitcoin</div>
-              <div class="asset-sub">BTC</div>
-            </div>
-          </div>
-          <div class="asset-right">
-            <div class="asset-val">2 870 465,04 ₴</div>
-            <div class="asset-change green">↑ 1,20%</div>
-          </div>
-        </div>
-
-        <div class="asset-item">
-          <div class="asset-left">
-            <div class="asset-icon" style="background:#6366f1;">Ξ</div>
-            <div>
-              <div class="asset-name">Ethereum</div>
-              <div class="asset-sub">ETH · 4.46% годовых</div>
-            </div>
-          </div>
-          <div class="asset-right">
-            <div class="asset-val">84 925,79 ₴</div>
-            <div class="asset-change green">↑ 0,17%</div>
-          </div>
-        </div>
-
-        <div class="asset-item">
-          <div class="asset-left">
-            <div class="asset-icon" style="background:#10b981;">$</div>
-            <div>
-              <div class="asset-name">Доллары</div>
-              <div class="asset-sub">USDT · 9% годовых</div>
-            </div>
-          </div>
-          <div class="asset-right">
-            <div class="asset-val">44,75 ₴</div>
-            <div class="asset-change green">↑ 0,16%</div>
-          </div>
-        </div>
-
-        <div class="asset-item">
-          <div class="asset-left">
-            <div class="asset-icon" style="background:#14b8a6;">SOL</div>
-            <div>
-              <div class="asset-name">Solana</div>
-              <div class="asset-sub">SOL · 15.83% годовых</div>
-            </div>
-          </div>
-          <div class="asset-right">
-            <div class="asset-val">3 408,33 ₴</div>
-            <div class="asset-change green">↑ 1,22%</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB 3: EARN -->
-    <div id="tab-earn" class="tab-page">
-      <div style="text-align: center; margin: 10px 0;">
-        <div style="font-size: 42px;">💰</div>
-        <h2>Доход</h2>
-        <p style="color: var(--text-muted); font-size: 13px; margin-top: 4px;">
-          Получайте выплаты за хранение криптовалюты.<br>
-          <span style="color:var(--accent-light);">Как это работает ›</span>
-        </p>
-      </div>
-
-      <div class="tab-switcher">
-        <div class="tab-btn active" id="earn-active-btn" onclick="toggleEarnTab('active')">Активные</div>
-        <div class="tab-btn" id="earn-done-btn" onclick="toggleEarnTab('done')">Завершённые</div>
-      </div>
-
-      <div id="earn-active-list" class="earn-grid">
-        <div class="earn-card">
-          <div class="bonus-ribbon">bonus</div>
-          <div class="earn-card-icon" style="background:#8b5cf6;">O</div>
-          <div style="font-weight: bold; font-size: 14px;">MON</div>
-          <div style="font-size: 12px; color:var(--text-muted);">16.22% годовых</div>
-        </div>
-        <div class="earn-card">
-          <div class="earn-card-icon" style="background:#0098ea;">💎</div>
-          <div style="font-weight: bold; font-size: 14px;">GRAM</div>
-          <div style="font-size: 12px; color:var(--text-muted);">13.75% годовых</div>
-        </div>
-        <div class="earn-card">
-          <div class="bonus-ribbon">bonus</div>
-          <div class="earn-card-icon" style="background:#10b981;">$</div>
-          <div style="font-weight: bold; font-size: 14px;">Доллары</div>
-          <div style="font-size: 12px; color:var(--text-muted);">9% годовых</div>
-        </div>
-        <div class="earn-card">
-          <div class="bonus-ribbon">bonus</div>
-          <div class="earn-card-icon" style="background:#6366f1;">Ξ</div>
-          <div style="font-weight: bold; font-size: 14px;">ETH</div>
-          <div style="font-size: 12px; color:var(--text-muted);">4.46% годовых</div>
-        </div>
-      </div>
-
-      <div id="earn-done-list" class="earn-grid" style="display:none;">
-        <div class="earn-card">
-          <div class="earn-card-icon" style="background:#eab308;">🪙</div>
-          <div style="font-weight: bold; font-size: 14px;">Золото</div>
-          <div style="font-size: 12px; color:var(--text-muted);">4% годовых</div>
-        </div>
-        <div class="earn-card">
-          <div class="earn-card-icon" style="background:#ec4899;">🐶</div>
-          <div style="font-weight: bold; font-size: 14px;">DOGS</div>
-          <div style="font-size: 12px; color:var(--text-muted);">110% годовых</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB 4: BONUSES -->
-    <div id="tab-bonuses" class="tab-page">
-      <h2 style="margin-bottom: 16px;">Бонусы и Квесты</h2>
-      <div class="list-section">
-        <div class="asset-item">
-          <div>
-            <div class="asset-name">Торговля криптоактивами</div>
-            <div class="asset-sub">+1 💎 за каждые 10$ объема</div>
-          </div>
-        </div>
-        <div class="asset-item">
-          <div>
-            <div class="asset-name">Пригласить друзей</div>
-            <div class="asset-sub">+90 💎 и 20% от их бонусов</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="list-header">История</div>
-      <div class="list-section">
-        <div class="asset-item">
-          <div class="asset-left">
-            <div class="asset-icon" style="background:#0284c7;">📱</div>
-            <div>
-              <div class="asset-name">Добавлено на экран Домой</div>
-              <div class="asset-sub">19 мая в 11:37</div>
-            </div>
-          </div>
-          <div style="color:var(--green); font-weight:bold;">+30 💎</div>
-        </div>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- BOTTOM NAVIGATION -->
-  <div class="bottom-nav">
-    <div class="nav-item active" onclick="switchTab('tab-wallet', this)">
-      <div class="nav-icon">👛</div>
-      <div>Wallet</div>
-    </div>
-    <div class="nav-item" onclick="switchTab('tab-trade', this)">
-      <div class="nav-icon">📈</div>
-      <div>Торговля</div>
-    </div>
-    <div class="nav-item" onclick="switchTab('tab-earn', this)">
-      <div class="nav-icon">%</div>
-      <div>Доход</div>
-    </div>
-    <div class="nav-item" onclick="switchTab('tab-bonuses', this)">
-      <div class="nav-icon">💎</div>
-      <div>Бонусы</div>
-    </div>
-  </div>
-
-  <!-- MODAL: TRANSFER PROMO (КАК В ВИДЕО) -->
-  <div class="modal-overlay" id="modal-transfer-promo">
-    <div class="modal-header">
-      <div></div>
-      <button class="close-btn" onclick="closeModal('modal-transfer-promo')">✕</button>
-    </div>
-
-    <div style="text-align: center; margin-bottom: 24px;">
-      <h2 style="font-size: 22px; font-weight: 700; line-height: 1.3;">
-        Перевести криптовалюту просто, как отправить сообщение
-      </h2>
-    </div>
-
-    <div style="flex: 1;">
-      <div class="promo-feature">
-        <div class="promo-icon">✈️</div>
-        <div>
-          <div style="font-weight: 600; font-size: 15px;">Отправляйте кому угодно в Telegram</div>
-          <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Переводите криптовалюту контактам — прямо в чате</div>
-        </div>
-      </div>
-
-      <div class="promo-feature">
-        <div class="promo-icon">⚡</div>
-        <div>
-          <div style="font-weight: 600; font-size: 15px;">Никаких комиссий</div>
-          <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Контакты получат столько, сколько вы отправили</div>
-        </div>
-      </div>
-
-      <div class="promo-feature">
-        <div class="promo-icon">👛</div>
-        <div>
-          <div style="font-weight: 600; font-size: 15px;">Нет кошелька? Не проблема</div>
-          <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Создать можно за пару секунд и сразу получить криптовалюту</div>
-        </div>
-      </div>
-    </div>
-
-    <button class="btn-submit" onclick="closeModal('modal-transfer-promo'); openModal('modal-transfer-send');">
-      Выбрать контакт в Telegram
-    </button>
-  </div>
-
-  <!-- MODAL: REAL TRANSFER (ОТПРАВКА В BOT API) -->
-  <div class="modal-overlay" id="modal-transfer-send">
-    <div class="modal-header">
-      <div class="modal-title">Отправить перевод</div>
-      <button class="close-btn" onclick="closeModal('modal-transfer-send')">✕</button>
-    </div>
-
-    <div class="admin-form">
-      <div class="form-group">
-        <label>Telegram Chat ID получателя</label>
-        <input type="text" id="transferTarget" class="form-control" placeholder="Например: 123456789">
-      </div>
-
-      <div class="form-group">
-        <label>Сумма перевода</label>
-        <input type="number" id="transferAmount" class="form-control" placeholder="1000">
-      </div>
-
-      <div class="form-group">
-        <label>Комментарий</label>
-        <input type="text" id="transferComment" class="form-control" placeholder="За заказ">
-      </div>
-
-      <button class="btn-submit" onclick="sendTgTransfer()">Отправить средства</button>
-      <div id="transferStatus" style="margin-top: 10px; font-size: 13px; text-align: center;"></div>
-    </div>
-  </div>
-
-  <!-- MODAL: DEPOSIT -->
-  <div class="modal-overlay" id="modal-deposit">
-    <div class="modal-header">
-      <div class="modal-title">Купить криптовалюту</div>
-      <button class="close-btn" onclick="closeModal('modal-deposit')">✕</button>
-    </div>
-
-    <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
-      Методы покупки для <span style="color:white; font-weight: bold;">🇺🇦 UAH ⌄</span>
-    </div>
-
-    <div class="sub-tag">Наличные</div>
-    <div class="list-section">
-      <div class="asset-item">
-        <div class="asset-left">
-          <div class="asset-icon" style="background:#a855f7;">👥</div>
-          <div>
-            <div class="asset-name">P2P Экспресс</div>
-            <div class="asset-sub">Без комиссии · Для новичков</div>
-          </div>
-        </div>
-        <div class="asset-right">›</div>
-      </div>
-
-      <div class="asset-item">
-        <div class="asset-left">
-          <div class="asset-icon" style="background:#0284c7;">🏪</div>
-          <div>
-            <div class="asset-name">P2P Маркет</div>
-            <div class="asset-sub">Без комиссии · Расширенные опции</div>
-          </div>
-        </div>
-        <div class="asset-right">›</div>
-      </div>
-    </div>
-
-    <div class="sub-tag">Криптовалюта</div>
-    <div class="list-section">
-      <div class="asset-item">
-        <div class="asset-left">
-          <div class="asset-icon" style="background:#10b981;">$</div>
-          <div>
-            <div class="asset-name">Стейблкоины</div>
-            <div class="asset-sub">Будут зачислены как USDT</div>
-          </div>
-        </div>
-        <div class="asset-right">›</div>
-      </div>
-
-      <div class="asset-item">
-        <div class="asset-left">
-          <div class="asset-icon" style="background:#374151;">⊞</div>
-          <div>
-            <div class="asset-name">Внести криптовалюту</div>
-            <div class="asset-sub">Из другого кошелька или биржи</div>
-          </div>
-        </div>
-        <div class="asset-right">›</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: WITHDRAW -->
-  <div class="modal-overlay" id="modal-withdraw">
-    <div class="modal-header">
-      <div class="modal-title" style="font-size:16px;">Как вы хотите вывести средства?</div>
-      <button class="close-btn" onclick="closeModal('modal-withdraw')">✕</button>
-    </div>
-
-    <div class="sub-tag">Наличные</div>
-    <div class="list-section">
-      <div class="asset-item">
-        <div class="asset-left">
-          <div class="asset-icon" style="background:#2563eb;">💳</div>
-          <div>
-            <div class="asset-name">Банковская карта</div>
-            <div class="asset-sub">Продать и получить деньги на карту</div>
-          </div>
-        </div>
-        <div class="asset-right">›</div>
-      </div>
-
-      <div class="asset-item">
-        <div class="asset-left">
-          <div class="asset-icon" style="background:#a855f7;">👥</div>
-          <div>
-            <div class="asset-name">P2P Экспресс</div>
-            <div class="asset-sub">Без комиссии · Для новичков</div>
-          </div>
-        </div>
-        <div class="asset-right">›</div>
-      </div>
-    </div>
-
-    <div class="sub-tag">Криптовалюта</div>
-    <div class="list-section">
-      <div class="asset-item">
-        <div class="asset-left">
-          <div class="asset-icon" style="background:#0284c7;">🌐</div>
-          <div>
-            <div class="asset-name">Внешний кошелёк или биржа</div>
-            <div class="asset-sub">Отправить на адрес</div>
-          </div>
-        </div>
-        <div class="asset-right">›</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: SWAP -->
-  <div class="modal-overlay" id="modal-swap">
-    <div class="modal-header">
-      <div class="modal-title">Обмен</div>
-      <button class="close-btn" onclick="closeModal('modal-swap')">✕</button>
-    </div>
-
-    <div class="swap-box">
-      <div class="swap-row" style="margin-bottom: 8px;">
-        <span style="color:var(--text-muted); font-size:12px;">$ Вы платите</span>
-        <span style="color:var(--accent-light); font-size:12px;">Пополнить · 0 USDT</span>
-      </div>
-      <div class="swap-row">
-        <input type="number" class="swap-input" value="0">
-        <span style="font-weight:bold; font-size:18px;">USDT ›</span>
-      </div>
-    </div>
-
-    <div style="text-align: center; margin: -4px 0 6px;">
-      <button style="background:var(--card-bg); border:1px solid var(--border); color:white; width:36px; height:36px; border-radius:50%; font-size:16px;">↑↓</button>
-    </div>
-
-    <div class="swap-box">
-      <div class="swap-row" style="margin-bottom: 8px;">
-        <span style="color:var(--text-muted); font-size:12px;">💎 Вы получите</span>
-      </div>
-      <div class="swap-row">
-        <input type="number" class="swap-input" value="0" readonly>
-        <span style="font-weight:bold; font-size:18px;">GRAM ›</span>
-      </div>
-    </div>
-
-    <div style="text-align: center; color: var(--text-muted); font-size: 12px; margin-top: 8px;">
-      1 GRAM ≈ 1,31 USDT
-    </div>
-
-    <button class="btn-submit" style="width:100%; margin-top:16px;">Проверить сделку</button>
-  </div>
-
-  <!-- MODAL: ADMIN -->
-  <div class="modal-overlay" id="modal-admin">
-    <div class="modal-header">
-      <div class="modal-title">Админ-Панель</div>
-      <button class="close-btn" onclick="closeModal('modal-admin')">✕</button>
-    </div>
-
-    <div class="admin-form">
-      <div class="form-group">
-        <label>Telegram Bot Token</label>
-        <input type="text" id="botTokenInput" class="form-control">
-      </div>
-
-      <div class="form-group">
-        <label>Выдать сумму на баланс (+)</label>
-        <input type="number" id="addMoneyInput" class="form-control" placeholder="5000">
-        <button class="btn-submit" onclick="addMoney()">+ Выдать деньги</button>
-      </div>
-
-      <div class="form-group">
-        <label>Установить точный баланс</label>
-        <input type="number" id="setBalanceInput" class="form-control" placeholder="10000">
-      </div>
-
-      <div class="form-group">
-        <label>Валюта отображения</label>
-        <select id="currencySelect" class="form-control">
-          <option value="₴">Гривна (₴)</option>
-          <option value="$">Доллар ($)</option>
-          <option value="€">Евро (€)</option>
-          <option value="₽">Рубль (₽)</option>
-        </select>
-      </div>
-
-      <button class="btn-submit" onclick="saveAdminSettings()">Сохранить настройки</button>
-      <button class="btn-submit" style="background:#374151;" onclick="resetData()">Сбросить баланс</button>
-    </div>
-  </div>
-
-</div>
-
-<script>
-  const DEFAULT_TOKEN = '8607492769:AAFpWHx4UEB18HzHv6JYnukiNbXtMEAAWSc';
-
-  let state = JSON.parse(localStorage.getItem('tg_wallet_state')) || {
-    balance: 0,
-    currency: '₴',
-    botToken: DEFAULT_TOKEN
-  };
-
-  function render() {
-    const formatted = state.balance.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    document.getElementById('mainBalanceDisplay').innerText = `${formatted} ${state.currency}`;
-    document.getElementById('usdtValDisplay').innerText = `${formatted} ${state.currency}`;
-    document.getElementById('cryptoTotalDisplay').innerText = `ВСЕГО: 0,00 ${state.currency}`;
-    document.getElementById('botTokenInput').value = state.botToken || DEFAULT_TOKEN;
-    localStorage.setItem('tg_wallet_state', JSON.stringify(state));
-  }
-
-  function switchTab(tabId, el) {
-    document.querySelectorAll('.tab-page').forEach(page => page.classList.remove('active'));
-    document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-    document.getElementById(tabId).classList.add('active');
-    el.classList.add('active');
-  }
-
-  function toggleEarnTab(type) {
-    if (type === 'active') {
-      document.getElementById('earn-active-list').style.display = 'grid';
-      document.getElementById('earn-done-list').style.display = 'none';
-      document.getElementById('earn-active-btn').classList.add('active');
-      document.getElementById('earn-done-btn').classList.remove('active');
-    } else {
-      document.getElementById('earn-active-list').style.display = 'none';
-      document.getElementById('earn-done-list').style.display = 'grid';
-      document.getElementById('earn-done-btn').classList.add('active');
-      document.getElementById('earn-active-btn').classList.remove('active');
-    }
-  }
-
-  function openModal(id) { document.getElementById(id).classList.add('active'); }
-  function closeModal(id) { document.getElementById(id).classList.remove('active'); }
-
-  function addMoney() {
-    const val = parseFloat(document.getElementById('addMoneyInput').value);
-    if (!isNaN(val) && val > 0) {
-      state.balance += val;
-      render();
-      document.getElementById('addMoneyInput').value = '';
-      closeModal('modal-admin');
-    }
-  }
-
-  function saveAdminSettings() {
-    const setVal = parseFloat(document.getElementById('setBalanceInput').value);
-    const currVal = document.getElementById('currencySelect').value;
-    const tokenVal = document.getElementById('botTokenInput').value.trim();
-
-    if (!isNaN(setVal)) state.balance = setVal;
-    if (currVal) state.currency = currVal;
-    state.botToken = tokenVal || DEFAULT_TOKEN;
-
-    render();
-    closeModal('modal-admin');
-  }
-
-  function resetData() {
-    state.balance = 0;
-    render();
-    closeModal('modal-admin');
-  }
-
-  async function sendTgTransfer() {
-    const target = document.getElementById('transferTarget').value.trim();
-    const amount = parseFloat(document.getElementById('transferAmount').value);
-    const comment = document.getElementById('transferComment').value.trim();
-    const statusDiv = document.getElementById('transferStatus');
-
-    if (!target || isNaN(amount) || amount <= 0) {
-      statusDiv.style.color = 'var(--red)';
-      statusDiv.innerText = 'Укажите Chat ID и корректную сумму!';
-      return;
-    }
-
-    if (amount > state.balance) {
-      statusDiv.style.color = 'var(--red)';
-      statusDiv.innerText = 'Недостаточно средств на балансе!';
-      return;
-    }
-
-    statusDiv.style.color = 'var(--text-muted)';
-    statusDiv.innerText = 'Отправка...';
-
-    const text = `<b>💸 Вам поступил перевод!</b>\n\n` +
-                 `<b>Сумма:</b> ${amount.toLocaleString('ru-RU')} ${state.currency}\n` +
-                 `<b>От:</b> Telegram Wallet\n` +
-                 (comment ? `<b>Комментарий:</b> ${comment}\n\n` : '\n') +
-                 `<i>Средства зачислены на ваш баланс.</i>`;
-
-    try {
-      const res = await fetch(`https://api.telegram.org/bot${state.botToken || DEFAULT_TOKEN}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: target, text: text, parse_mode: 'HTML' })
-      });
-      const data = await res.json();
-
-      if (data.ok) {
-        state.balance -= amount;
-        render();
-        statusDiv.style.color = 'var(--green)';
-        statusDiv.innerText = 'Перевод успешно отправлен!';
-        setTimeout(() => closeModal('modal-transfer-send'), 1500);
-      } else {
-        statusDiv.style.color = 'var(--red)';
-        statusDiv.innerText = `Ошибка Telegram: ${data.description}`;
-      }
-    } catch (e) {
-      statusDiv.style.color = 'var(--red)';
-      statusDiv.innerText = 'Ошибка соединения';
-    }
-  }
-
-  render();
-</script>
+    <script>
+        // ------------------------------------------------------------
+        // ГЛОБАЛЬНЫЕ ДАННЫЕ
+        // ------------------------------------------------------------
+        const PRICES = {
+            BTC: 67432, ETH: 3521, USDT: 1.00, SOL: 175.20,
+            GRAM: 1.35, XAUT: 2900, DOGE: 0.15, BNB: 580
+        };
+
+        let assets = {
+            BTC: 0, ETH: 0, USDT: 0.009969, SOL: 0,
+            GRAM: 0.029237901, XAUT: 0, DOGE: 0, BNB: 0
+        };
+
+        const COIN_ICONS = {
+            BTC: '<i class="fab fa-bitcoin"></i>',
+            ETH: '<i class="fab fa-ethereum"></i>',
+            USDT: '<i class="fas fa-dollar-sign"></i>',
+            SOL: '<i class="fas fa-sun"></i>',
+            GRAM: '<i class="fas fa-gem"></i>',
+            XAUT: '<i class="fas fa-coins"></i>',
+            DOGE: '<i class="fas fa-dog"></i>',
+            BNB: '<i class="fas fa-cube"></i>'
+        };
+
+        const COIN_NAMES = {
+            BTC: 'Bitcoin', ETH: 'Ethereum', USDT: 'Tether',
+            SOL: 'Solana', GRAM: 'Gram', XAUT: 'Tether Gold',
+            DOGE: 'Dogecoin', BNB: 'Binance Coin'
+        };
+
+        // Массив транзакций
+        let transactions = [];
+        let txIdCounter = 1;
+
+        // Состояние обмена
+        let swapSendCoin = 'GRAM';
+        let swapReceiveCoin = 'USDT';
+        let tradeSide = 'buy';
+
+        // ------------------------------------------------------------
+        // ФУНКЦИИ ДЛЯ РАБОТЫ С ТРАНЗАКЦИЯМИ
+        // ------------------------------------------------------------
+        function addTransaction(type, fromCoin, fromAmount, toCoin, toAmount, status = 'completed', description = '') {
+            // Вычисляем USD-эквивалент для основной суммы
+            let usdValue = 0;
+            if (fromCoin && PRICES[fromCoin]) {
+                usdValue = fromAmount * PRICES[fromCoin];
+            } else if (toCoin && PRICES[toCoin]) {
+                usdValue = toAmount * PRICES[toCoin];
+            }
+            const tx = {
+                id: txIdCounter++,
+                type: type, // 'deposit', 'withdraw', 'buy', 'sell', 'swap'
+                timestamp: Date.now(),
+                fromCoin: fromCoin,
+                fromAmount: fromAmount,
+                toCoin: toCoin,
+                toAmount: toAmount,
+                status: status,
+                description: description,
+                usdValue: usdValue
+            };
+            transactions.unshift(tx);
+            return tx;
+        }
+
+        // ------------------------------------------------------------
+        // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+        // ------------------------------------------------------------
+        function getTotalBalanceUSD() {
+            let total = 0;
+            for (const [symbol, amount] of Object.entries(assets)) {
+                total += amount * (PRICES[symbol] || 0);
+            }
+            return total;
+        }
+
+        function getCoinIconHtml(symbol) {
+            return COIN_ICONS[symbol] || '<i class="fas fa-coins"></i>';
+        }
+
+        function getCoinName(symbol) {
+            return COIN_NAMES[symbol] || symbol;
+        }
+
+        function getCoinColor(symbol) {
+            const map = {
+                BTC: 'btc', ETH: 'eth', USDT: 'usdt',
+                SOL: 'sol', GRAM: 'gram', XAUT: 'xaut',
+                DOGE: 'doge', BNB: 'bnb'
+            };
+            return map[symbol] || 'gram';
+        }
+
+        function formatDate(timestamp) {
+            const d = new Date(timestamp);
+            return d.toLocaleString('ru-RU', { hour12: false });
+        }
+
+        function formatDateShort(timestamp) {
+            const d = new Date(timestamp);
+            const day = d.getDate().toString().padStart(2, '0');
+            const month = (d.getMonth() + 1).toString().padStart(2, '0');
+            const year = d.getFullYear().toString().slice(2);
+            return `${day}.${month}.${year}`;
+        }
+
+        function getMonthName(month) {
+            const names = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+                'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+            return names[month] || '';
+        }
+
+        function getDayWithMonth(timestamp) {
+            const d = new Date(timestamp);
+            const day = d.getDate();
+            const month = getMonthName(d.getMonth());
+            return `${day} ${month}`;
+        }
+
+        function getTxLabel(tx) {
+            switch (tx.type) {
+                case 'deposit': return 'Счёт';
+                case 'withdraw': return 'Счёт';
+                case 'buy': return 'Покупка';
+                case 'sell': return 'Продажа';
+                case 'swap': return 'Обмен';
+                default: return 'Счёт';
+            }
+        }
+
+        function getTxIcon(tx) {
+            switch (tx.type) {
+                case 'deposit': return 'fa-arrow-down';
+                case 'withdraw': return 'fa-arrow-up';
+                case 'buy': return 'fa-cart-plus';
+                case 'sell': return 'fa-cart-arrow-down';
+                case 'swap': return 'fa-exchange-alt';
+                default: return 'fa-coins';
+            }
+        }
+
+        function getTxSignAndDisplay(tx) {
+            // Возвращает строку с знаком и суммой для отображения
+            let sign = '';
+            let amount = 0;
+            let coin = '';
+            let usd = tx.usdValue || 0;
+            switch (tx.type) {
+                case 'deposit':
+                    sign = '+';
+                    amount = tx.fromAmount;
+                    coin = tx.fromCoin;
+                    break;
+                case 'withdraw':
+                    sign = '-';
+                    amount = tx.fromAmount;
+                    coin = tx.fromCoin;
+                    break;
+                case 'buy':
+                    sign = '-';
+                    amount = tx.fromAmount;
+                    coin = tx.fromCoin;
+                    break;
+                case 'sell':
+                    sign = '+';
+                    amount = tx.toAmount;
+                    coin = tx.toCoin;
+                    break;
+                case 'swap':
+                    sign = '-';
+                    amount = tx.fromAmount;
+                    coin = tx.fromCoin;
+                    break;
+                default:
+                    sign = '';
+                    amount = tx.fromAmount || 0;
+                    coin = tx.fromCoin || '';
+            }
+            return { sign, amount, coin, usd };
+        }
+
+        // ------------------------------------------------------------
+        // ОБНОВЛЕНИЕ UI
+        // ------------------------------------------------------------
+        function updateWalletUI() {
+            const total = getTotalBalanceUSD();
+            document.getElementById('balanceDisplay').textContent = total.toFixed(5);
+            const container = document.getElementById('assetsContainer');
+            container.innerHTML = '';
+            let nonZeroCount = 0;
+            for (const [symbol, amount] of Object.entries(assets)) {
+                if (amount === 0) continue;
+                nonZeroCount++;
+                const price = PRICES[symbol] || 0;
+                const usdValue = amount * price;
+                const iconClass = getCoinColor(symbol);
+                const iconHtml = getCoinIconHtml(symbol);
+                const change = (Math.random() * 6 - 3).toFixed(2);
+                const changeClass = parseFloat(change) >= 0 ? 'up' : 'down';
+                const changeSign = parseFloat(change) >= 0 ? '+' : '';
+                container.innerHTML += `
+                    <div class="crypto-item">
+                        <div class="crypto-left">
+                            <div class="crypto-icon ${iconClass}">${iconHtml}</div>
+                            <div>
+                                <div class="crypto-name">${symbol}</div>
+                                <div class="crypto-price">$${price.toFixed(2)} <span class="${changeClass}">${changeSign}${change}%</span></div>
+                            </div>
+                        </div>
+                        <div class="crypto-right">
+                            <div class="crypto-amount">${amount.toFixed(8)} ${symbol}</div>
+                            <div class="crypto-usd">$${usdValue.toFixed(2)}</div>
+                        </div>
+                    </div>
+                `;
+            }
+            if (nonZeroCount === 0) {
+                container.innerHTML = `<div style="text-align:center;padding:30px 0;color:#8a9aaa;font-size:14px;"><i class="fas fa-box-open" style="font-size:32px;display:block;margin-bottom:10px;"></i>Нет активов. Пополните кошелёк!</div>`;
+            }
+        }
+
+        function updateExchangeUI() {
+            const price = PRICES.GRAM || 1.35;
+            document.getElementById('currentPrice').textContent = price.toFixed(2);
+            document.getElementById('priceChange').textContent = '-0.05 (-3.54%)';
+            document.getElementById('volume24h').textContent = `Объём 24ч: 15 578.05 USDT`;
+            const side = tradeSide;
+            const balanceHint = document.getElementById('balanceHint');
+            if (side === 'buy') {
+                const usdtBalance = assets.USDT || 0;
+                balanceHint.textContent = `Доступно ${usdtBalance.toFixed(6)} USDT`;
+            } else {
+                const gramBalance = assets.GRAM || 0;
+                balanceHint.textContent = `Доступно ${gramBalance.toFixed(8)} GRAM`;
+            }
+            const actionBtn = document.getElementById('tradeActionBtn');
+            if (side === 'buy') {
+                actionBtn.textContent = 'Купить GRAM';
+                actionBtn.className = 'trade-action-btn buy';
+            } else {
+                actionBtn.textContent = 'Продать GRAM';
+                actionBtn.className = 'trade-action-btn sell';
+            }
+            // Стакан
+            const bookContainer = document.getElementById('orderBookEntries');
+            const basePrice = PRICES.GRAM || 1.35;
+            const bids = [
+                { price: basePrice - 0.03, amount: 14.55 },
+                { price: basePrice - 0.02, amount: 34.51 },
+                { price: basePrice - 0.01, amount: 8.83 },
+                { price: basePrice - 0.00, amount: 10.68 }
+            ];
+            const asks = [
+                { price: basePrice + 0.01, amount: 12.2 },
+                { price: basePrice + 0.02, amount: 9.8 },
+                { price: basePrice + 0.03, amount: 7.4 },
+                { price: basePrice + 0.04, amount: 5.1 }
+            ];
+            let html = '';
+            asks.forEach(a => {
+                html += `<div class="book-row"><span class="price red">${a.price.toFixed(3)}</span><span class="amount">${a.amount.toFixed(2)}</span></div>`;
+            });
+            html += `<div class="book-row" style="border-top:1px solid #4db8e8;padding-top:6px;margin-top:4px;font-weight:bold;color:#4db8e8;">
+                        <span>${basePrice.toFixed(3)}</span>
+                        <span>—</span>
+                     </div>`;
+            bids.forEach(b => {
+                html += `<div class="book-row"><span class="price green">${b.price.toFixed(3)}</span><span class="amount">${b.amount.toFixed(2)}</span></div>`;
+            });
+            bookContainer.innerHTML = html;
+        }
+
+        function updateSwapUI() {
+            const sendBalance = assets[swapSendCoin] || 0;
+            const receiveBalance = assets[swapReceiveCoin] || 0;
+            document.getElementById('sendBalanceInfo').textContent = `Баланс: ${sendBalance.toFixed(8)} ${swapSendCoin}`;
+            document.getElementById('receiveBalanceInfo').textContent = `Баланс: ${receiveBalance.toFixed(8)} ${swapReceiveCoin}`;
+            document.getElementById('sendCoinIcon').innerHTML = getCoinIconHtml(swapSendCoin);
+            document.getElementById('sendCoinSymbol').textContent = swapSendCoin;
+            document.getElementById('receiveCoinIcon').innerHTML = getCoinIconHtml(swapReceiveCoin);
+            document.getElementById('receiveCoinSymbol').textContent = swapReceiveCoin;
+            const sendAmount = parseFloat(document.getElementById('sendAmount').value) || 0;
+            if (sendAmount > 0) {
+                const sendPrice = PRICES[swapSendCoin] || 0;
+                const receivePrice = PRICES[swapReceiveCoin] || 0;
+                if (receivePrice > 0) {
+                    const receiveAmount = (sendAmount * sendPrice) / receivePrice;
+                    document.getElementById('receiveAmount').value = receiveAmount.toFixed(8);
+                } else {
+                    document.getElementById('receiveAmount').value = '';
+                }
+            } else {
+                document.getElementById('receiveAmount').value = '';
+            }
+            const available = assets[swapSendCoin] || 0;
+            const btn = document.getElementById('swapContinueBtn');
+            btn.disabled = !(sendAmount > 0 && sendAmount <= available);
+        }
+
+        function updateSubContent(sub) {
+            const content = document.getElementById('subContent');
+            if (sub === 'orders') {
+                content.innerHTML = `<div class="empty">Открытых ордеров пока нет.</div>`;
+            } else if (sub === 'history') {
+                const trades = transactions.filter(tx => tx.type === 'buy' || tx.type === 'sell');
+                if (trades.length === 0) {
+                    content.innerHTML = `<div class="empty">История ордеров пуста.</div>`;
+                } else {
+                    let html = '';
+                    trades.forEach(tx => {
+                        const side = tx.type === 'buy' ? 'Покупка' : 'Продажа';
+                        const statusClass = tx.status === 'completed' ? '' : 'pending';
+                        html += `
+                            <div class="history-item">
+                                <div class="left">
+                                    <span class="type">${side} ${tx.fromCoin} → ${tx.toCoin}</span>
+                                    <span class="date">${formatDate(tx.timestamp)}</span>
+                                </div>
+                                <div class="right">
+                                    <div class="amount">${tx.fromAmount.toFixed(6)} ${tx.fromCoin}</div>
+                                    <div class="status ${statusClass}">${tx.status}</div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    content.innerHTML = html;
+                }
+            } else if (sub === 'trades') {
+                const trades = transactions.filter(tx => (tx.type === 'buy' || tx.type === 'sell') && tx.status === 'completed');
+                if (trades.length === 0) {
+                    content.innerHTML = `<div class="empty">Сделок пока нет.</div>`;
+                } else {
+                    let html = '';
+                    trades.forEach(tx => {
+                        const side = tx.type === 'buy' ? 'Покупка' : 'Продажа';
+                        html += `
+                            <div class="history-item">
+                                <div class="left">
+                                    <span class="type">${side} ${tx.fromCoin} → ${tx.toCoin}</span>
+                                    <span class="date">${formatDate(tx.timestamp)}</span>
+                                </div>
+                                <div class="right">
+                                    <div class="amount">${tx.fromAmount.toFixed(6)} ${tx.fromCoin}</div>
+                                    <div class="status">Завершена</div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    content.innerHTML = html;
+                }
+            }
+        }
+
+        function updateAll() {
+            updateWalletUI();
+            updateExchangeUI();
+            updateSwapUI();
+            const activeSub = document.querySelector('.sub-tab.active');
+            if (activeSub) {
+                updateSubContent(activeSub.dataset.sub);
+            }
+        }
+
+        // ------------------------------------------------------------
+        // НОВАЯ ФУНКЦИЯ ОТОБРАЖЕНИЯ ИСТОРИИ
+        // ------------------------------------------------------------
+        function renderHistory() {
+            const container = document.getElementById('historyListContainer');
+            container.innerHTML = '';
+
+            // Получаем фильтры
+            const typeFilter = document.getElementById('filterType').value;
+            const coinFilter = document.getElementById('filterCoin').value;
+            const periodFilter = document.getElementById('filterPeriod').value;
+
+            let filtered = transactions;
+
+            // Фильтр по типу
+            if (typeFilter !== 'all') {
+                filtered = filtered.filter(tx => tx.type === typeFilter);
+            }
+
+            // Фильтр по монете (проверяем fromCoin и toCoin)
+            if (coinFilter !== 'all') {
+                filtered = filtered.filter(tx =>
+                    tx.fromCoin === coinFilter || tx.toCoin === coinFilter
+                );
+            }
+
+            // Фильтр по периоду (заглушка – просто пример)
+            if (periodFilter !== 'all') {
+                const now = Date.now();
+                let cutoff = 0;
+                if (periodFilter === 'today') {
+                    const d = new Date();
+                    d.setHours(0,0,0,0);
+                    cutoff = d.getTime();
+                } else if (periodFilter === 'week') {
+                    cutoff = now - 7 * 24 * 60 * 60 * 1000;
+                } else if (periodFilter === 'month') {
+                    cutoff = now - 30 * 24 * 60 * 60 * 1000;
+                }
+                filtered = filtered.filter(tx => tx.timestamp >= cutoff);
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div style="text-align:center;padding:20px;color:#8a9aaa;">История пуста</div>`;
+                return;
+            }
+
+            // Группировка по датам (день + месяц)
+            const groups = {};
+            filtered.forEach(tx => {
+                const key = getDayWithMonth(tx.timestamp);
+                if (!groups[key]) groups[key] = [];
+                groups[key].push(tx);
+            });
+
+            // Сортируем группы по убыванию даты (сначала новые)
+            const sortedKeys = Object.keys(groups).sort((a, b) => {
+                // Парсим дату из строки "14 февраля" — упрощённо, сравниваем по timestamp первой транзакции в группе
+                const getFirstTimestamp = (key) => groups[key][0].timestamp;
+                return getFirstTimestamp(b) - getFirstTimestamp(a);
+            });
+
+            sortedKeys.forEach(key => {
+                const group = groups[key];
+                // Заголовок группы
+                const groupDiv = document.createElement('div');
+                groupDiv.className = 'history-group';
+                groupDiv.innerHTML = `<div class="group-title">${key}</div>`;
+
+                // Сортируем транзакции внутри группы по времени (сначала новые)
+                group.sort((a, b) => b.timestamp - a.timestamp);
+
+                group.forEach(tx => {
+                    const { sign, amount, coin, usd } = getTxSignAndDisplay(tx);
+                    const label = getTxLabel(tx);
+                    const icon = getTxIcon(tx);
+                    const dateStr = formatDate(tx.timestamp);
+                    const signClass = sign === '+' ? 'positive' : 'negative';
+                    const formattedAmount = `${sign}${amount.toFixed(6)} ${coin}`;
+
+                    const entry = document.createElement('div');
+                    entry.className = 'history-entry';
+                    entry.innerHTML = `
+                        <div class="entry-icon"><i class="fas ${icon}"></i></div>
+                        <div class="entry-details">
+                            <span class="entry-type">${label}</span>
+                            <span class="entry-date">${dateStr}</span>
+                        </div>
+                        <div class="entry-amount">
+                            <div class="amount-value ${signClass}">${formattedAmount}</div>
+                            <div class="amount-usd">$${usd.toFixed(6)}</div>
+                        </div>
+                    `;
+                    groupDiv.appendChild(entry);
+                });
+
+                container.appendChild(groupDiv);
+            });
+        }
+
+        // ------------------------------------------------------------
+        // ОБРАБОТЧИКИ БИРЖИ
+        // ------------------------------------------------------------
+        document.querySelectorAll('.trade-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.trade-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                tradeSide = this.dataset.side;
+                document.getElementById('amountInput').value = '';
+                updateExchangeUI();
+            });
+        });
+
+        document.querySelectorAll('.percent-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const pct = parseFloat(this.dataset.pct) / 100;
+                const side = tradeSide;
+                let maxAmount = 0;
+                if (side === 'buy') {
+                    maxAmount = assets.USDT || 0;
+                } else {
+                    maxAmount = assets.GRAM || 0;
+                }
+                const amount = maxAmount * pct;
+                document.getElementById('amountInput').value = amount.toFixed(6);
+            });
+        });
+
+        document.getElementById('tradeActionBtn').addEventListener('click', function() {
+            const side = tradeSide;
+            const price = parseFloat(document.getElementById('priceInput').value);
+            const amount = parseFloat(document.getElementById('amountInput').value);
+            if (isNaN(price) || price <= 0 || isNaN(amount) || amount <= 0) {
+                alert('Введите корректную цену и сумму');
+                return;
+            }
+            if (side === 'buy') {
+                const cost = amount;
+                if (cost > (assets.USDT || 0)) {
+                    alert('Недостаточно USDT для покупки');
+                    return;
+                }
+                const gramAmount = cost / price;
+                assets.USDT -= cost;
+                assets.GRAM = (assets.GRAM || 0) + gramAmount;
+                addTransaction('buy', 'USDT', cost, 'GRAM', gramAmount, 'completed', `Покупка GRAM по цене ${price} USDT`);
+                alert(`Куплено ${gramAmount.toFixed(8)} GRAM по цене ${price.toFixed(3)} USDT`);
+            } else {
+                const gramSell = amount;
+                if (gramSell > (assets.GRAM || 0)) {
+                    alert('Недостаточно GRAM для продажи');
+                    return;
+                }
+                const revenue = gramSell * price;
+                assets.GRAM -= gramSell;
+                assets.USDT = (assets.USDT || 0) + revenue;
+                addTransaction('sell', 'GRAM', gramSell, 'USDT', revenue, 'completed', `Продажа GRAM по цене ${price} USDT`);
+                alert(`Продано ${gramSell.toFixed(8)} GRAM, получено ${revenue.toFixed(6)} USDT`);
+            }
+            updateAll();
+            document.getElementById('amountInput').value = '';
+        });
+
+        // ------------------------------------------------------------
+        // ОБРАБОТЧИКИ ОБМЕНА (SWAP)
+        // ------------------------------------------------------------
+        document.getElementById('sendCoinSelector').addEventListener('click', function(e) {
+            if (e.target.closest('.swap-max-btn')) return;
+            openCoinSelectModal('send');
+        });
+        document.getElementById('receiveCoinSelector').addEventListener('click', function() {
+            openCoinSelectModal('receive');
+        });
+        document.getElementById('sendMaxBtn').addEventListener('click', function() {
+            const balance = assets[swapSendCoin] || 0;
+            document.getElementById('sendAmount').value = balance.toFixed(8);
+            updateSwapUI();
+        });
+        document.getElementById('sendAmount').addEventListener('input', function() {
+            updateSwapUI();
+        });
+        document.getElementById('swapContinueBtn').addEventListener('click', function() {
+            const sendAmount = parseFloat(document.getElementById('sendAmount').value);
+            if (isNaN(sendAmount) || sendAmount <= 0) {
+                alert('Введите корректную сумму отправки');
+                return;
+            }
+            const available = assets[swapSendCoin] || 0;
+            if (sendAmount > available) {
+                alert(`Недостаточно ${swapSendCoin}. Доступно: ${available.toFixed(8)}`);
+                return;
+            }
+            const receiveAmount = parseFloat(document.getElementById('receiveAmount').value) || 0;
+            if (receiveAmount <= 0) {
+                alert('Некорректная сумма получения');
+                return;
+            }
+            assets[swapSendCoin] -= sendAmount;
+            assets[swapReceiveCoin] = (assets[swapReceiveCoin] || 0) + receiveAmount;
+            addTransaction('swap', swapSendCoin, sendAmount, swapReceiveCoin, receiveAmount, 'completed',
+                `Обмен ${swapSendCoin} → ${swapReceiveCoin}`);
+            alert(`Обмен выполнен!\nОтправлено: ${sendAmount.toFixed(8)} ${swapSendCoin}\nПолучено: ${receiveAmount.toFixed(8)} ${swapReceiveCoin}`);
+            document.getElementById('sendAmount').value = '';
+            document.getElementById('receiveAmount').value = '';
+            updateAll();
+        });
+
+        // ------------------------------------------------------------
+        // МОДАЛКА ВЫБОРА МОНЕТЫ
+        // ------------------------------------------------------------
+        let modalContext = 'send';
+
+        function openCoinSelectModal(context) {
+            modalContext = context;
+            const modal = document.getElementById('coinSelectModal');
+            const title = document.getElementById('coinModalTitle');
+            title.textContent = context === 'send' ? 'Выберите монету отправки' : 'Выберите монету получения';
+            modal.classList.add('active');
+            renderCoinList('');
+            document.getElementById('coinSearch').value = '';
+            document.getElementById('coinSearch').focus();
+        }
+
+        function closeCoinSelectModal() {
+            document.getElementById('coinSelectModal').classList.remove('active');
+        }
+        document.getElementById('coinSelectModal').addEventListener('click', function(e) {
+            if (e.target === this) closeCoinSelectModal();
+        });
+        document.getElementById('coinSearch').addEventListener('input', function() {
+            renderCoinList(this.value.toLowerCase());
+        });
+
+        function renderCoinList(searchTerm) {
+            const container = document.getElementById('coinListContainer');
+            container.innerHTML = '';
+            const symbols = Object.keys(assets).sort();
+            let filtered = symbols;
+            if (searchTerm) {
+                filtered = symbols.filter(s => s.toLowerCase().includes(searchTerm) || getCoinName(s).toLowerCase().includes(searchTerm));
+            }
+            if (filtered.length === 0) {
+                container.innerHTML = `<div style="text-align:center;padding:20px;color:#8a9aaa;">Монеты не найдены</div>`;
+                return;
+            }
+            filtered.forEach(symbol => {
+                const balance = assets[symbol] || 0;
+                const usdValue = balance * (PRICES[symbol] || 0);
+                const iconClass = getCoinColor(symbol);
+                const iconHtml = getCoinIconHtml(symbol);
+                const name = getCoinName(symbol);
+                const item = document.createElement('div');
+                item.className = 'modal-coin-item';
+                item.innerHTML = `
+                    <div class="left">
+                        <div class="coin-icon ${iconClass}">${iconHtml}</div>
+                        <div class="coin-info">
+                            <div class="coin-symbol">${symbol}</div>
+                            <div class="coin-name">${name}</div>
+                        </div>
+                    </div>
+                    <div class="right">
+                        <div class="balance">${balance.toFixed(8)}</div>
+                        <div class="usd">$${usdValue.toFixed(4)}</div>
+                    </div>
+                `;
+                item.addEventListener('click', function() {
+                    if (modalContext === 'send') {
+                        swapSendCoin = symbol;
+                    } else {
+                        swapReceiveCoin = symbol;
+                    }
+                    if (swapSendCoin === swapReceiveCoin) {
+                        const allSymbols = Object.keys(assets);
+                        const other = allSymbols.find(s => s !== swapSendCoin);
+                        if (other) swapReceiveCoin = other;
+                        else swapReceiveCoin = 'USDT';
+                    }
+                    closeCoinSelectModal();
+                    updateSwapUI();
+                });
+                container.appendChild(item);
+            });
+        }
+
+        // ------------------------------------------------------------
+        // МОДАЛКА ПОПОЛНЕНИЯ
+        // ------------------------------------------------------------
+        const depositModal = document.getElementById('depositModal');
+        const depositBtn = document.getElementById('depositBtn');
+        const cancelDeposit = document.getElementById('cancelDeposit');
+        const confirmDeposit = document.getElementById('confirmDeposit');
+        const currencySelect = document.getElementById('currencySelect');
+        const depositAmount = document.getElementById('depositAmount');
+
+        function openDepositModal() {
+            depositModal.classList.add('active');
+            depositAmount.value = '';
+            depositAmount.focus();
+        }
+        function closeDepositModal() {
+            depositModal.classList.remove('active');
+        }
+        depositBtn.addEventListener('click', openDepositModal);
+        cancelDeposit.addEventListener('click', closeDepositModal);
+        depositModal.addEventListener('click', (e) => {
+            if (e.target === depositModal) closeDepositModal();
+        });
+        confirmDeposit.addEventListener('click', () => {
+            const currency = currencySelect.value;
+            const amount = parseFloat(depositAmount.value);
+            if (isNaN(amount) || amount <= 0) {
+                alert('Введите корректное количество (больше 0)');
+                return;
+            }
+            assets[currency] = (assets[currency] || 0) + amount;
+            addTransaction('deposit', currency, amount, null, null, 'completed', `Пополнение ${currency}`);
+            updateAll();
+            closeDepositModal();
+            alert(`Пополнено ${amount} ${currency} на сумму $${(amount * PRICES[currency]).toFixed(2)}`);
+        });
+
+        // ------------------------------------------------------------
+        // МОДАЛКА ИСТОРИИ (новая)
+        // ------------------------------------------------------------
+        const historyModal = document.getElementById('historyModal');
+        const historyBtn = document.getElementById('historyBtn');
+        const closeHistory = document.getElementById('closeHistory');
+
+        function openHistoryModal() {
+            renderHistory();
+            historyModal.classList.add('active');
+        }
+        function closeHistoryModal() {
+            historyModal.classList.remove('active');
+        }
+        historyBtn.addEventListener('click', openHistoryModal);
+        closeHistory.addEventListener('click', closeHistoryModal);
+        historyModal.addEventListener('click', (e) => {
+            if (e.target === historyModal) closeHistoryModal();
+        });
+
+        // Обновление истории при изменении фильтров
+        document.querySelectorAll('.history-filters select').forEach(select => {
+            select.addEventListener('change', renderHistory);
+        });
+
+        // ------------------------------------------------------------
+        // НАВИГАЦИЯ ПО ВКЛАДКАМ
+        // ------------------------------------------------------------
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', function() {
+                const screen = this.dataset.screen;
+                document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+                document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+                const title = document.getElementById('screenTitle');
+                if (screen === 'wallet') {
+                    document.getElementById('wallet-screen').classList.add('active');
+                    title.innerHTML = '<i class="fas fa-wallet"></i>Кошелек';
+                    updateWalletUI();
+                } else if (screen === 'exchange') {
+                    document.getElementById('exchange-screen').classList.add('active');
+                    title.innerHTML = '<i class="fas fa-layer-group"></i>Биржа';
+                    updateExchangeUI();
+                } else if (screen === 'swap') {
+                    document.getElementById('swap-screen').classList.add('active');
+                    title.innerHTML = '<i class="fas fa-sync"></i>Обмен';
+                    updateSwapUI();
+                } else {
+                    document.getElementById('wallet-screen').classList.add('active');
+                    title.innerHTML = '<i class="fas fa-wallet"></i>Кошелек';
+                    alert(`Раздел "${screen}" в разработке`);
+                }
+            });
+        });
+
+        // ------------------------------------------------------------
+        // ПОДВКЛАДКИ ВНУТРИ БИРЖИ
+        // ------------------------------------------------------------
+        document.querySelectorAll('.sub-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                updateSubContent(this.dataset.sub);
+            });
+        });
+
+        // ------------------------------------------------------------
+        // ГЛАЗ (скрытие баланса)
+        // ------------------------------------------------------------
+        const eyeIcon = document.getElementById('eyeIcon');
+        const balanceSpan = document.getElementById('balanceDisplay');
+        let balanceVisible = true;
+        eyeIcon.addEventListener('click', function() {
+            balanceVisible = !balanceVisible;
+            if (balanceVisible) {
+                const total = getTotalBalanceUSD();
+                balanceSpan.textContent = total.toFixed(5);
+                this.classList.remove('fa-eye-slash');
+                this.classList.add('fa-eye');
+            } else {
+                balanceSpan.textContent = '****';
+                this.classList.remove('fa-eye');
+                this.classList.add('fa-eye-slash');
+            }
+        });
+
+        // ------------------------------------------------------------
+        // КАРУСЕЛЬ РЕКЛАМЫ
+        // ------------------------------------------------------------
+        const slides = document.querySelectorAll('.ad-slide');
+        const dots = document.querySelectorAll('.dot');
+        let currentSlide = 0;
+        function showSlide(i) {
+            slides.forEach(s => s.classList.remove('active'));
+            dots.forEach(d => d.classList.remove('active'));
+            slides[i].classList.add('active');
+            dots[i].classList.add('active');
+        }
+        setInterval(() => {
+            currentSlide = (currentSlide + 1) % slides.length;
+            showSlide(currentSlide);
+        }, 3000);
+        dots.forEach((dot, i) => {
+            dot.addEventListener('click', () => {
+                currentSlide = i;
+                showSlide(currentSlide);
+            });
+        });
+
+        // ------------------------------------------------------------
+        // ПРОЧЕЕ
+        // ------------------------------------------------------------
+        document.getElementById('hideSmallBtn').addEventListener('click', function() {
+            alert('Функция скрытия мелких балансов (демо)');
+        });
+
+        // ------------------------------------------------------------
+        // ИНИЦИАЛИЗАЦИЯ
+        // ------------------------------------------------------------
+        // Добавим несколько тестовых транзакций для демонстрации
+        addTransaction('deposit', 'GRAM', 0.029237901, null, null, 'completed', 'Пополнение GRAM');
+        addTransaction('buy', 'USDT', 0.006947784, 'GRAM', 0.005, 'completed', 'Покупка GRAM');
+        addTransaction('sell', 'GRAM', 0.006866531, 'USDT', 0.009276, 'completed', 'Продажа GRAM');
+        addTransaction('swap', 'USDT', 0.03, 'GRAM', 0.022, 'completed', 'Обмен USDT → GRAM');
+        addTransaction('deposit', 'USDT', 0.03, null, null, 'completed', 'Пополнение USDT');
+        // Ещё одна для примера
+        addTransaction('withdraw', 'GRAM', 0.006947784, null, null, 'completed', 'Вывод GRAM');
+
+        updateAll();
+        document.getElementById('wallet-screen').classList.add('active');
+        document.getElementById('exchange-screen').classList.remove('active');
+        document.getElementById('swap-screen').classList.remove('active');
+        document.getElementById('screenTitle').innerHTML = '<i class="fas fa-wallet"></i>Кошелек';
+        document.querySelector('.nav-item[data-screen="wallet"]').classList.add('active');
+    </script>
 </body>
 </html>
